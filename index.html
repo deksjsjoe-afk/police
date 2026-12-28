@@ -260,6 +260,7 @@
   .ok-mark { color:var(--ok-green); font-weight:700; margin-left:4px; }
   .sum-miss .gone { color:var(--ink-soft); }
   .sum-note { font-size:11.5px; color:var(--ink-soft); margin:0.8rem 0 0; line-height:1.5; }
+.crown{display:inline-flex;align-items:center;gap:3px;margin-left:6px;vertical-align:middle}.crown small{font-size:11px;color:#8a6a0a;font-weight:600}
 </style>
 </head>
 <body>
@@ -574,6 +575,7 @@ function doSign() {
       undoLink.style.display = 'block';
       stampFlash.innerHTML = '<span class="stamp pop">ลงชื่อ<br>แล้ว</span>';
       currentRecords[selected[0]] = { no: selected[0], rank: selected[1], name: selected[2], position: selected[3], callsign: selected[4], time };
+      localSigned[selected[0]] = Object.assign({ _t: Date.now() }, currentRecords[selected[0]]);
       renderAttendance();
       setTimeout(fetchAttendance, 2500);
     })
@@ -597,6 +599,7 @@ undoLink.addEventListener('click', () => {
     undoLink.style.display = 'none';
     stampFlash.innerHTML = '';
     delete currentRecords[selected[0]];
+    localSigned[selected[0]] = { _del: true, _t: Date.now() };
     renderAttendance();
     fetchAttendance();
   });
@@ -604,15 +607,16 @@ undoLink.addEventListener('click', () => {
 
 
 /* ===== สรุปผู้ยังไม่ลงชื่อ ===== */
-const TAMBON = {"แคมป์สน": ["ถิรธนา ศรีมังกร", "ปฏิภาณ ทองแพง", "อุกฤษฎ์ สายคำพวน", "วสุพล ผลจันทร์"], "เข็กน้อย": ["เดชาพัชร ตาแล", "พงศกร ศรีสายคำ", "ธนะชัย เอมเอี่ยม", "พีระพงศ์ หาพา"], "ทุ่งสมอ": ["ศักดิ์ดา พิมพ์สวัสดิ์", "ชุติพนธ์ ทองนาค", "ศุภกร ธรรมวงษ์"], "หนองแม่นา": ["ชัยนาฤทธิ์ คนหาญ", "จรูญ อินเอี่ยม", "ลินล่า สุจิมงคล"], "สะเดาะพง": ["นรินทร์ ศรีมรกตมงคล", "กลวัชร บัวจันทร์", "ปิยะพงษ์ เสาธง"], "เขาค้อ": ["วชิระ รอดแตง", "เสกสรร ผุยเพชร", "อนุวัฒน์ ชาววิวัฒน์"]};
+const TAMBON = {"แคมป์สน": ["ถิรธนา ศรีมังกร", "ปฏิภาณ ทองแพง", "อุกฤษฎ์ สายคำพวน", "จักรินทร์ แก้วป้องปก"], "เข็กน้อย": ["เดชาพัชร ตาแล", "พงศกร ศรีสายคำ", "ธนะชัย เอมเอี่ยม", "พีระพงศ์ หาพา"], "ทุ่งสมอ": ["ศักดิ์ดา พิมพ์สวัสดิ์", "ชุติพนธ์ ทองนาค", "ศุภกร ธรรมวงษ์"], "หนองแม่นา": ["ชัยนาฤทธิ์ คนหาญ", "จรูญ อินเอี่ยม", "ลินล่า สุจิมงคล"], "สะเดาะพง": ["นรินทร์ ศรีมรกตมงคล", "กลวัชร บัวจันทร์", "ปิยะพงษ์ เสาธง"], "เขาค้อ": ["วชิระ รอดแตง", "เสกสรร ผุยเพชร", "อนุวัฒน์ ชาววิวัฒน์", "สดายุ สมบัติ"]};
 const CALL_NAMES = { '๑':'ผู้กำกับ', '๒':'ป้องกันปราบปราม', '๓':'สอบสวน', '๔':'สืบสวน', '๕':'อำนวยการ', '๖':'' };
+const CROWN = '<span class="crown" title="ผู้เฝ้าที่พักสายตรวจ" aria-label="ผู้เฝ้าที่พักสายตรวจ"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" fill="#E8B923" stroke="#B8860B" stroke-width="1.2" stroke-linejoin="round"/><circle cx="3" cy="8" r="1.4" fill="#E8B923" stroke="#B8860B"/><circle cx="12" cy="5" r="1.4" fill="#E8B923" stroke="#B8860B"/><circle cx="21" cy="8" r="1.4" fill="#E8B923" stroke="#B8860B"/></svg><small>ผู้เฝ้าที่พัก</small></span>';
 let sumMode = 'tambon';
 function officerByName(n) { return OFFICERS.find(o => o[2] === n); }
 function renderSummary() {
   const body = document.getElementById('sumBody'); if (!body) return;
   let groups = [];
   if (sumMode === 'tambon') {
-    groups = Object.keys(TAMBON).map(k => ({ title: 'สายตรวจตำบล' + k, list: TAMBON[k].map(officerByName).filter(Boolean) }));
+    groups = Object.keys(TAMBON).map(k => ({ title: (k.indexOf('สายตรวจ') === 0 ? '' : 'สายตรวจตำบล') + k, list: TAMBON[k].map(officerByName).filter(Boolean) }));
   } else {
     const map = {};
     OFFICERS.forEach(o => {
@@ -631,7 +635,8 @@ function renderSummary() {
       (done ? '&#10003; ครบแล้ว ' : 'ลงชื่อแล้ว ') + (g.list.length - absent.length) + '/' + g.list.length + '</span></div>' +
       '<div class="sum-miss">' + g.list.filter(o => !onlyMiss || !currentRecords[o[0]]).map(o => {
         const ok = !!currentRecords[o[0]];
-        return '<div><span class="rk">' + o[1] + '</span><span' + (ok ? ' class="gone"' : '') + '>' + o[2] + (ok ? '<span class="ok-mark" aria-label="ลงชื่อแล้ว">&#10003;</span>' : '') + '</span></div>';
+        const guard = !ok && absent.length === 1 && g.list.length > 1;
+        return '<div><span class="rk">' + o[1] + '</span><span' + (ok ? ' class="gone"' : '') + '>' + o[2] + (ok ? '<span class="ok-mark" aria-label="ลงชื่อแล้ว">&#10003;</span>' : '') + (guard ? CROWN : '') + '</span></div>';
       }).join('') + '</div></div>';
   }).join('');
   document.getElementById('sumMissing').textContent = 'ยังไม่ลงชื่อ ' + missTotal + ' นาย';
@@ -663,22 +668,35 @@ function renderAttendance() {
 }
 
 /* ดึงข้อมูลจาก Google Sheet — โพลทุก 6 วินาทีเพื่อให้ทุกเครื่องเห็นรายชื่อใหม่ใกล้เคียงเรียลไทม์ */
+const localSigned = {}; // ลงชื่อจากเครื่องนี้ กันหน้าจอถูกเขียนทับด้วยข้อมูลเก่า
 function fetchAttendance() {
   if (!isGasConfigured) { renderAttendance(); return; }
-  return fetch(GAS_WEB_APP_URL)
-    .then(r => r.json())
-    .then(records => {
-      currentRecords = {};
+  const sep = GAS_WEB_APP_URL.indexOf('?') >= 0 ? '&' : '?';
+  return fetch(GAS_WEB_APP_URL + sep + 't=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.text())
+    .then(txt => {
+      let data; try { data = JSON.parse(txt); } catch (e) { throw new Error('ตอบกลับไม่ใช่ JSON'); }
+      const records = Array.isArray(data) ? data : (data && (data.records || data.data || data.rows)) || [];
+      const fresh = {};
       records.forEach(r => {
-        const k = String(r.no || '');
-        if (k.indexOf(EVENT_KEY + '_') === 0) { const n = k.slice(EVENT_KEY.length + 1); currentRecords[n] = Object.assign({}, r, { no: n }); }
+        const k = String(r.no || r.No || r['ลำดับ'] || '');
+        if (k.indexOf(EVENT_KEY + '_') === 0) { const n = k.slice(EVENT_KEY.length + 1); fresh[n] = Object.assign({}, r, { no: n }); }
       });
+      const now = Date.now();
+      Object.keys(localSigned).forEach(n => {
+        if (fresh[n]) delete localSigned[n];
+        else if (localSigned[n]._del) { if (now - localSigned[n]._t > 60000) delete localSigned[n]; else delete fresh[n]; }
+        else if (now - localSigned[n]._t < 60000) fresh[n] = localSigned[n];
+        else delete localSigned[n];
+      });
+      currentRecords = fresh;
       netNote.textContent = '';
       renderAttendance();
     })
-    .catch(() => { netNote.textContent = 'เชื่อมต่อระบบบันทึกข้อมูลไม่ได้ในขณะนี้ รายชื่ออาจไม่เป็นปัจจุบัน'; });
+    .catch(err => { netNote.textContent = 'ดึงรายชื่อจากระบบไม่ได้: ' + err.message + ' (ข้อมูลที่ลงชื่อในเครื่องนี้ยังแสดงอยู่)'; renderAttendance(); });
 }
 
+document.getElementById('totalNum').textContent = OFFICERS.length;
 fetchAttendance();
 if (isGasConfigured) setInterval(fetchAttendance, 6000);
 
