@@ -565,6 +565,7 @@ function doSign() {
   const record = { action: 'sign', no: keyOf(selected[0]), rank: selected[1], name: selected[2], position: selected[3], callsign: selected[4], time };
   fetch(GAS_WEB_APP_URL, {
     method: 'POST',
+    mode: 'no-cors',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(record)
   })
@@ -574,7 +575,7 @@ function doSign() {
       stampFlash.innerHTML = '<span class="stamp pop">ลงชื่อ<br>แล้ว</span>';
       currentRecords[selected[0]] = { no: selected[0], rank: selected[1], name: selected[2], position: selected[3], callsign: selected[4], time };
       renderAttendance();
-      fetchAttendance();
+      setTimeout(fetchAttendance, 2500);
     })
     .catch(() => {
       signBtn.disabled = false;
@@ -587,6 +588,7 @@ undoLink.addEventListener('click', () => {
   if (!selected || !isGasConfigured) return;
   fetch(GAS_WEB_APP_URL, {
     method: 'POST',
+    mode: 'no-cors',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action: 'delete', no: keyOf(selected[0]) })
   }).finally(() => {
